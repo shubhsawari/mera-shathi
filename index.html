@@ -26,7 +26,15 @@ button.on{background:#10b981}.row{display:flex;gap:.4rem}.out{white-space:pre-wr
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
 const WORKER="https://merashathi.kksjmd925.workers.dev",APP_ID="mera_shathi",RAZORPAY_KEY="rzp_live_KvLoiuXAndVbfX";
-const auth=getAuth(initializeApp({apiKey:"AIzaSyDPrg6Mt2HDxdfvKvnZFEmpAchCAnnbF2U",authDomain:"astroshubh-c5c52.firebaseapp.com",projectId:"astroshubh-c5c52"}));
+const firebaseConfig={
+  apiKey:"AIzaSyDaQfh8vCd5I3Ri0TbDAt9ZymdIxqGFcE4",
+  authDomain:"mera-shathi.firebaseapp.com",
+  projectId:"mera-shathi",
+  storageBucket:"mera-shathi.firebasestorage.app",
+  messagingSenderId:"948084066599",
+  appId:"1:948084066599:web:dc234e2665c994dfa70102"
+};
+const auth=getAuth(initializeApp(firebaseConfig));
 const $=i=>document.getElementById(i),say=t=>$('who').textContent=t;
 let token="",userId="",mode="astro";
 const hints={astro:"जन्म तिथि, समय, स्थान और प्रश्न लिखें",photo:"पुरानी फ़ोटो की हालत बताएँ",invite:"नाम, जगह, तारीख और अवसर लिखें"};
