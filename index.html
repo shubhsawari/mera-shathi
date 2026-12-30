@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mera Shathi — 3-in-1 AI App</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --pro: #10b981;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 16px; }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .badge { padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+    .free { background: #334155; color: #e2e8f0; }
+    .active { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid var(--pro); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: #0f172a; color: var(--text);
+    }
+    .row input { flex: 1; min-width: 180px; }
+    button {
+      padding: 10px 14px; border-radius: 10px; border: 0; cursor: pointer;
+      font-weight: 600; background: var(--accent); color: #111827;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button.pro-btn { background: var(--pro); color: #052e16; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab { background: #0f172a; color: var(--muted); border: 1px solid var(--border); }
+    .tab.active-tab { background: var(--accent); color: #111827; border-color: var(--accent); }
+    .out {
+      white-space: pre-wrap; background: #0b1220; border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; min-height: 120px; color: #e2e8f0; font-size: 14px;
+    }
+    .muted { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  </style>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h2 style="margin:0;">मेरा साथी (Mera Shathi)</h2>
+        <div class="muted" id="expiryText">30-दिन PRO प्लान • KV Sync</div>
+      </div>
+      <span id="statusBadge" class="badge free">FREE</span>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <input id="phoneInput" type="tel" maxlength="14" placeholder="10-अंकों का मोबाइल नंबर (जैसे 9667533631)" />
+        <button onclick="syncPro()">PRO सिंक करें</button>
+        <button class="pro-btn" onclick="startRazorpay()">₹ PRO लें</button>
+      </div>
+      <div class="muted" id="authMsg">नंबर डालकर सिंक करें।</div>
+    </div>
+
+    <div class="card">
+      <div class="tabs">
+        <button class="tab active-tab" data-mode="astro" onclick="setMode('astro', this)">1. कुंडली / AI</button>
+        <button class="tab" data-mode="photo" onclick="setMode('photo', this)">2. फ़ोटो रिस्टोर प्रॉम्प्ट</button>
+        <button class="tab" data-mode="invite" onclick="setMode('invite', this)">3. शादी / कार्ड ड्राफ्ट</button>
+      </div>
+
+      <textarea id="promptInput" rows="4" placeholder="अपना सवाल या विवरण लिखें..."></textarea>
+      <div class="row" style="margin-top:10px;">
+        <button onclick="runAi()">AI चलाएं</button>
+        <button class="secondary" onclick="copyOutput()">कॉपी करें</button>
+      </div>
+      <div class="out" id="outputBox" style="margin-top:12px;">यहाँ परिणाम दिखेगा।</div>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://merashathi.kksjmd925.workers.dev";
+    const APP_ID = "mera_shathi";
+    const RAZORPAY_KEY = "rzp_live_KvLoiuXAndVbfX";
+
+    let jwtToken = "";
+    let isPro = false;
+    let currentMode = "astro";
+
+    function normPhone(val) {
+      const d = String(val || "").replace(/\D/g, "").slice(-10);
+      return d.length === 10 ? d : "";
+    }
+
+    function setMode(mode, el) {
+      currentMode = mode;
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active-tab"));
+      if (el) el.classList.add("active-tab");
+
+      const placeholders = {
+        astro: "जन्म तिथि, समय, स्थान या आज का प्रश्न लिखें...",
+        photo: "पुरानी/फटी फ़ोटो की स्थिति बताएं (जैसे: faded black-and-white portrait, torn edges)...",
+        invite: "अतिथि का नाम, गाँव/शहर और सम्मान (जैसे: Manish sir and family, Nawada) लिखें..."
+      };
+      document.getElementById("promptInput").placeholder = placeholders[mode];
+    }
+
+    function renderBadge(pro, expiresAt) {
+      isPro = Boolean(pro);
+      const badge = document.getElementById("statusBadge");
+      const exp = document.getElementById("expiryText");
+      if (isPro) {
+        badge.textContent = "PRO ACTIVE";
+        badge.className = "badge active";
+        exp.textContent = expiresAt
+          ? `PRO सक्रिय • वैधता: ${new Date(expiresAt).toLocaleDateString("hi-IN")}`
+          : "PRO सक्रिय (30 दिन)";
+      } else {
+        badge.textContent = "FREE";
+        badge.className = "badge free";
+        exp.textContent = "30-दिन PRO प्लान • KV Sync";
+      }
+    }
+
+    async function syncPro() {
+      const phone = normPhone(document.getElementById("phoneInput").value);
+      const msg = document.getElementById("authMsg");
+      if (!phone) {
+        msg.textContent = "कृपया सही 10-अंकों का मोबाइल नंबर डालें।";
+        return;
+      }
+      localStorage.setItem("ms_phone", phone);
+      msg.textContent = "लॉग-इन और स्टेटस चेक हो रहा है...";
+
+      try {
+        const loginRes = await fetch(`${WORKER_URL}/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: phone, appId: APP_ID })
+        });
+        const loginData = await loginRes.json();
+        if (!loginRes.ok || !loginData.token) {
+          throw new Error(loginData.error || "Login failed");
+        }
+        jwtToken = loginData.token;
+
+        const statusRes = await fetch(`${WORKER_URL}/status?appId=${APP_ID}`, {
+          headers: { Authorization: `Bearer ${jwtToken}` }
+        });
+        const statusData = await statusRes.json();
+        if (!statusRes.ok) {
+          throw new Error(statusData.error || "Status failed");
+        }
+
+        renderBadge(statusData.pro, statusData.expiresAt);
+        msg.textContent = statusData.pro
+          ? `सिंक सफल: ${phone} पर PRO चालू है।`
+          : `सिंक सफल: ${phone} अभी FREE प्लान पर है।`;
+      } catch (err) {
+        msg.textContent = `सिंक त्रुटि: ${err.message}`;
+      }
+    }
+
+    async function runAi() {
+      const text = document.getElementById("promptInput").value.trim();
+      const out = document.getElementById("outputBox");
+      if (!text) {
+        out.textContent = "पहले कुछ लिखें।";
+        return;
+      }
+
+      if (!isPro && currentMode !== "invite") {
+        out.textContent = "यह सुविधा PRO प्लान के लिए है। ऊपर 'PRO सिंक करें' या 'PRO लें' दबाएं।";
+        return;
+      }
+
+      out.textContent = "AI जवाब तैयार कर रहा है...";
+      try {
+        const res = await fetch(`${WORKER_URL}/ai`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(jwtToken ? { Authorization: `Bearer ${jwtToken}` } : {})
+          },
+          body: JSON.stringify({ appId: APP_ID, mode: currentMode, prompt: text })
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          out.textContent = data.reply || JSON.stringify(data, null, 2);
+          return;
+        }
+      } catch (_) {}
+
+      if (currentMode === "photo") {
+        out.textContent =
+          `Restore this old photograph naturally while preserving faces and original identity: ${text}. ` +
+          `Remove scratches, creases, and stains; balance exposure and sharp film grain without plastic skin.`;
+      } else if (currentMode === "invite") {
+        out.textContent =
+          `सादर निमंत्रण:\n${text}\n\nमंगल अवसर पर आपकी सपरिवार उपस्थिति प्रार्थनीय है।`;
+      } else {
+        out.textContent =
+          `कुंडली/मार्गदर्शन नोट (${text}):\nWorker में /ai एंडपॉइंट जोड़ते ही यहाँ लाइव AI उत्तर आने लगेगा।`;
+      }
+    }
+
+    function startRazorpay() {
+      const phone = normPhone(document.getElementById("phoneInput").value);
+      if (!phone) {
+        alert("पहले 10-अंकों का मोबाइल नंबर डालें।");
+        return;
+      }
+      if (typeof Razorpay === "undefined") {
+        alert("Razorpay checkout script लोड नहीं हुआ; इंटरनेट कनेक्शन जांचें।");
+        return;
+      }
+      const rzp = new Razorpay({
+        key: RAZORPAY_KEY,
+        amount: 9900,
+        currency: "INR",
+        name: "Mera Shathi PRO",
+        description: "30-दिन PRO Membership",
+        prefill: { contact: phone },
+        notes: { app_id: APP_ID, user_id: phone },
+        handler: function () {
+          setTimeout(syncPro, 2500);
+        }
+      });
+      rzp.open();
+    }
+
+    function copyOutput() {
+      const text = document.getElementById("outputBox").textContent;
+      navigator.clipboard?.writeText(text);
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      const saved = localStorage.getItem("ms_phone");
+      if (saved) {
+        document.getElementById("phoneInput").value = saved;
+        syncPro();
+      }
+    });
+  </script>
+</body>
+</html>
