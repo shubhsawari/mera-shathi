@@ -1,35 +1,79 @@
 <!doctype html>
 <html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mera Shathi</title>
+<title>मेरा साथी — Mera Shathi</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#0f172a;color:#f8fafc;font:16px/1.5 system-ui,sans-serif}
-main{max-width:40rem;margin:auto;padding:1rem}.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:1rem;margin-top:.9rem}
-button,textarea,input[type=file]{font:inherit;width:100%;padding:.65rem;margin-top:.5rem;border-radius:10px;border:1px solid #334155}
-textarea{background:#0f172a;color:#f8fafc}input[type=file]{background:#0f172a;color:#cbd5e1}
-button{background:#f59e0b;color:#111827;border:0;font-weight:600;cursor:pointer}
-button.on{background:#10b981}.row{display:flex;gap:.4rem}.out{white-space:pre-wrap;margin-top:.75rem}
-small{color:#94a3b8;display:block;margin-top:.4rem}[hidden]{display:none}
+:root{--bg:#0b1120;--card:#111827;--card2:#1e293b;--line:#293548;--text:#f8fafc;--muted:#94a3b8;--accent:#f59e0b;--ok:#10b981}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#1e293b 0%,var(--bg) 55%);color:var(--text);font:15px/1.55 system-ui,-apple-system,sans-serif;padding-bottom:4.5rem}
+main{max-width:34rem;margin:auto;padding:.9rem}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;margin-bottom:.75rem}
+.brand{display:flex;align-items:center;gap:.55rem}
+.logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,#f59e0b,#ea580c);color:#111827;font-weight:800}
+h1{font-size:1.15rem;margin:0}
+.badge{font-size:.75rem;padding:.22rem .6rem;border-radius:999px;background:#1e293b;border:1px solid var(--line);color:#cbd5e1}
+.card{background:rgba(17,24,39,.92);border:1px solid var(--line);border-radius:18px;padding:1rem;margin-top:.8rem;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+.user-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.65rem}
+.email{font-weight:600;font-size:.92rem;word-break:break-all}
+.btn-row{display:flex;flex-wrap:wrap;gap:.45rem}
+button{font:inherit;border:0;border-radius:12px;padding:.62rem .85rem;font-weight:600;cursor:pointer;transition:.15s}
+button:active{transform:scale(.98)}
+.btn-primary{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#111827;flex:1}
+.btn-ok{background:var(--ok);color:#06281e}
+.btn-soft{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.modes{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-bottom:.7rem}
+.mode{background:var(--card2);color:#e2e8f0;border:1px solid var(--line);padding:.55rem .35rem;font-size:.82rem;line-height:1.2}
+.mode.on{background:linear-gradient(135deg,#10b981,#059669);color:#fff;border-color:transparent}
+textarea{width:100%;background:#090f1d;color:var(--text);border:1px solid var(--line);border-radius:14px;padding:.75rem;font:inherit;resize:vertical}
+.file-box{display:flex;align-items:center;gap:.6rem;margin-top:.65rem;padding:.55rem .7rem;border-radius:14px;border:1px dashed #3b4c66;background:#090f1d}
+.file-box input{font-size:.82rem;color:var(--muted);width:100%}
+.preview{margin-top:.6rem;max-height:170px;width:100%;object-fit:cover;border-radius:12px;border:1px solid var(--line)}
+.actions{display:flex;gap:.45rem;margin-top:.7rem}
+.out{margin-top:.85rem;padding:.9rem;border-radius:14px;background:#090f1d;border:1px solid var(--line);white-space:pre-wrap;font-size:.94rem;line-height:1.65}
+small{display:block;color:var(--muted);margin-top:.55rem;font-size:.78rem}
+[hidden]{display:none!important}
 </style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script></head><body><main>
-<h2>मेरा साथी</h2>
-<div class="card"><div id="who">Google से लॉगिन करें।</div>
-<button id="login">Google से लॉगिन</button>
-<button id="buy" hidden>PRO लें – ₹99 (30 दिन)</button>
-<button id="sync" hidden>PRO स्टेटस जाँचें</button>
-<button id="logout" hidden>Logout</button></div>
-<div class="card">
-<div class="row">
-  <button data-mode="astro" class="on">कुंडली</button>
-  <button data-mode="samudrik">समुद्रशास्त्र</button>
-  <button data-mode="photo">फ़ोटो प्रॉम्प्ट</button>
-  <button data-mode="invite">कार्ड</button>
-</div>
-<textarea id="prompt" rows="4" maxlength="500" placeholder="जन्म तिथि, समय, स्थान और प्रश्न लिखें"></textarea>
-<input id="fileInput" type="file" accept="image/*">
-<small id="fileInfo">कोई फ़ोटो नहीं चुनी गई।</small>
-<button id="run">AI चलाएँ</button><button id="copy">कॉपी करें</button>
-<div class="out" id="out">यहाँ परिणाम दिखेगा।</div>
-<small>AI के जवाब गलत हो सकते हैं। ज्योतिष आस्था का विषय है।</small></div>
+  <div class="topbar">
+    <div class="brand"><div class="logo">✦</div><h1>मेरा साथी</h1></div>
+    <span class="badge" id="planBadge">FREE</span>
+  </div>
+
+  <div class="card">
+    <div class="user-row">
+      <div class="email" id="who">Google से लॉगिन करें।</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-primary" id="login">Google से लॉगिन</button>
+      <button class="btn-ok" id="buy" hidden>PRO ₹99</button>
+      <button class="btn-soft" id="sync" hidden>स्टेटस</button>
+      <button class="btn-soft" id="logout" hidden>Logout</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="modes">
+      <button class="mode on" data-mode="astro">कुंडली</button>
+      <button class="mode" data-mode="samudrik">समुद्रशास्त्र</button>
+      <button class="mode" data-mode="photo">फ़ोटो प्रॉम्प्ट</button>
+      <button class="mode" data-mode="invite">कार्ड</button>
+    </div>
+
+    <textarea id="prompt" rows="3" maxlength="500" placeholder="जन्म तिथि, समय, स्थान और प्रश्न लिखें"></textarea>
+
+    <div class="file-box">
+      <input id="fileInput" type="file" accept="image/*">
+    </div>
+    <img id="preview" class="preview" alt="Preview" hidden>
+
+    <div class="actions">
+      <button class="btn-primary" id="run">AI चलाएँ</button>
+      <button class="btn-soft" id="copy">कॉपी</button>
+      <button class="btn-soft" id="newChat" type="button">नई चैट</button>
+    </div>
+
+    <div class="out" id="out">यहाँ परिणाम दिखेगा।</div>
+    <small>AI के जवाब गलत हो सकते हैं। ज्योतिष आस्था का विषय है।</small>
+  </div>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
@@ -65,11 +109,12 @@ document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
 
 $('fileInput').onchange = e => {
   const f = e.target.files?.[0];
-  if (!f) { attachedFile = null; $('fileInfo').textContent = "कोई फ़ोटो नहीं चुनी गई।"; return; }
+  if (!f) { attachedFile = null; $('preview').hidden = true; return; }
   const reader = new FileReader();
   reader.onload = () => {
     attachedFile = { name: f.name, type: f.type, dataUrl: reader.result };
-    $('fileInfo').textContent = "चुनी गई फ़ोटो: " + f.name;
+    $('preview').src = reader.result;
+    $('preview').hidden = false;
   };
   reader.readAsDataURL(f);
 };
@@ -115,7 +160,8 @@ async function sync() {
   try {
     const s = await api('/status');
     $('buy').hidden = s.pro;
-    say(auth.currentUser.email + (s.pro ? " • PRO " + new Date(s.expiresAt).toLocaleDateString('hi-IN') + " तक" : " • FREE"));
+    $('planBadge').textContent = s.pro ? "PRO" : "FREE";
+    say(auth.currentUser.email + (s.pro ? " • " + new Date(s.expiresAt).toLocaleDateString('hi-IN') + " तक" : ""));
   } catch (e) {
     say("त्रुटि: " + e.message);
   }
@@ -126,6 +172,7 @@ onAuthStateChanged(auth, async u => {
   $('login').hidden = !!u;
   $('sync').hidden = $('logout').hidden = !u;
   $('buy').hidden = true;
+  $('planBadge').textContent = "FREE";
   if (!u) return say("Google से लॉगिन करें।");
   try {
     const d = await api('/login', { idToken: await u.getIdToken(), appId: APP_ID });
@@ -167,4 +214,14 @@ $('run').onclick = async () => {
 };
 
 $('copy').onclick = () => navigator.clipboard?.writeText($('out').textContent);
+
+$('newChat').onclick = () => {
+  $('prompt').value = "";
+  $('fileInput').value = "";
+  attachedFile = null;
+  $('preview').src = "";
+  $('preview').hidden = true;
+  $('out').textContent = "यहाँ परिणाम दिखेगा।";
+  $('prompt').focus();
+};
 </script></body></html>
