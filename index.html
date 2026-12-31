@@ -4,9 +4,11 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0f172a;color:#f8fafc;font:16px/1.5 system-ui,sans-serif}
 main{max-width:40rem;margin:auto;padding:1rem}.card{background:#1e293b;border:1px solid #334155;border-radius:14px;padding:1rem;margin-top:.9rem}
-button,textarea{font:inherit;width:100%;padding:.65rem;margin-top:.5rem;border-radius:10px;border:1px solid #334155}
-textarea{background:#0f172a;color:#f8fafc}button{background:#f59e0b;color:#111827;border:0;font-weight:600}
-button.on{background:#10b981}.row{display:flex;gap:.4rem}.out{white-space:pre-wrap;margin-top:.75rem}small{color:#94a3b8}[hidden]{display:none}
+button,textarea,input[type=file]{font:inherit;width:100%;padding:.65rem;margin-top:.5rem;border-radius:10px;border:1px solid #334155}
+textarea{background:#0f172a;color:#f8fafc}input[type=file]{background:#0f172a;color:#cbd5e1}
+button{background:#f59e0b;color:#111827;border:0;font-weight:600;cursor:pointer}
+button.on{background:#10b981}.row{display:flex;gap:.4rem}.out{white-space:pre-wrap;margin-top:.75rem}
+small{color:#94a3b8;display:block;margin-top:.4rem}[hidden]{display:none}
 </style>
 <script src="https://checkout.razorpay.com/v1/checkout.js"></script></head><body><main>
 <h2>मेरा साथी</h2>
@@ -16,8 +18,15 @@ button.on{background:#10b981}.row{display:flex;gap:.4rem}.out{white-space:pre-wr
 <button id="sync" hidden>PRO स्टेटस जाँचें</button>
 <button id="logout" hidden>Logout</button></div>
 <div class="card">
-<div class="row"><button data-mode="astro" class="on">कुंडली</button><button data-mode="photo">फ़ोटो प्रॉम्प्ट</button><button data-mode="invite">कार्ड</button></div>
+<div class="row">
+  <button data-mode="astro" class="on">कुंडली</button>
+  <button data-mode="samudrik">समुद्रशास्त्र</button>
+  <button data-mode="photo">फ़ोटो प्रॉम्प्ट</button>
+  <button data-mode="invite">कार्ड</button>
+</div>
 <textarea id="prompt" rows="4" maxlength="500" placeholder="जन्म तिथि, समय, स्थान और प्रश्न लिखें"></textarea>
+<input id="fileInput" type="file" accept="image/*">
+<small id="fileInfo">कोई फ़ोटो नहीं चुनी गई।</small>
 <button id="run">AI चलाएँ</button><button id="copy">कॉपी करें</button>
 <div class="out" id="out">यहाँ परिणाम दिखेगा।</div>
 <small>AI के जवाब गलत हो सकते हैं। ज्योतिष आस्था का विषय है।</small></div>
@@ -25,45 +34,137 @@ button.on{background:#10b981}.row{display:flex;gap:.4rem}.out{white-space:pre-wr
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
-const WORKER="https://restless-salad-f86b.kksjmd925.workers.dev",APP_ID="mera_shathi",RAZORPAY_KEY="rzp_live_KvLoiuXAndVbfX";
-const auth=getAuth(initializeApp({apiKey:"AIzaSyDPrg6Mt2HDxdfvKvnZFEmpAchCAnnbF2U",authDomain:"astroshubh-c5c52.firebaseapp.com",projectId:"astroshubh-c5c52"}));
-const $=i=>document.getElementById(i),say=t=>$('who').textContent=t;
-let token="",userId="",mode="astro";
-const hints={astro:"जन्म तिथि, समय, स्थान और प्रश्न लिखें",photo:"पुरानी फ़ोटो की हालत बताएँ",invite:"नाम, जगह, तारीख और अवसर लिखें"};
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));$('prompt').placeholder=hints[mode]});
-async function api(path,body){
-  const r=await fetch(WORKER+path,{method:body?"POST":"GET",headers:{...(body&&{"Content-Type":"application/json"}),...(token&&{Authorization:"Bearer "+token})},body:body&&JSON.stringify(body)});
-  const d=await r.json();if(!r.ok)throw new Error(d.error||"Server error");return d;
-}
-async function sync(){
-  try{const s=await api('/status');$('buy').hidden=s.pro;
-  say(auth.currentUser.email+(s.pro?" • PRO "+new Date(s.expiresAt).toLocaleDateString('hi-IN')+" तक":" • FREE"))}
-  catch(e){say("त्रुटि: "+e.message)}
-}
-onAuthStateChanged(auth,async u=>{
-  token="";$('login').hidden=!!u;$('sync').hidden=$('logout').hidden=!u;$('buy').hidden=true;
-  if(!u)return say("Google से लॉगिन करें।");
-  try{const d=await api('/login',{idToken:await u.getIdToken(),appId:APP_ID});token=d.token;userId=d.userId;await sync()}
-  catch(e){say("लॉगिन त्रुटि: "+e.message)}
+
+const WORKER = "https://restless-salad-f86b.kksjmd925.workers.dev";
+const APP_ID = "mera_shathi";
+const RAZORPAY_KEY = "rzp_live_KvLoiuXAndVbfX";
+
+const auth = getAuth(initializeApp({
+  apiKey: "AIzaSyDPrg6Mt2HDxdfvKvnZFEmpAchCAnnbF2U",
+  authDomain: "astroshubh-c5c52.firebaseapp.com",
+  projectId: "astroshubh-c5c52"
+}));
+
+const $ = i => document.getElementById(i);
+const say = t => $('who').textContent = t;
+
+let token = "", userId = "", mode = "astro", attachedFile = null;
+
+const hints = {
+  astro: "जन्म तिथि, समय, स्थान और प्रश्न लिखें",
+  samudrik: "चेहरे या हथेली की फ़ोटो चुनें और प्रश्न लिखें",
+  photo: "पुरानी फ़ोटो की हालत बताएँ",
+  invite: "नाम, जगह, तारीख और अवसर लिखें"
+};
+
+document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x => x.classList.toggle('on', x === b));
+  $('prompt').placeholder = hints[mode];
 });
-$('login').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(e=>say("लॉगिन त्रुटि: "+e.code));
-$('logout').onclick=()=>signOut(auth);
-$('sync').onclick=sync;
-$('buy').onclick=()=>{
-  if(!token)return say("पहले लॉगिन पूरा होने दें।");
-  if(!window.Razorpay)return say("Razorpay लोड नहीं हुआ, इंटरनेट जाँचें।");
-  new Razorpay({key:RAZORPAY_KEY,amount:9900,currency:"INR",name:"Mera Shathi PRO",description:"30 दिन",
-    prefill:{email:auth.currentUser.email},notes:{app_id:APP_ID,user_id:userId},
-    handler:()=>{say("पेमेंट मिला, PRO चालू हो रहा है...");setTimeout(sync,4000)}}).open();
+
+$('fileInput').onchange = e => {
+  const f = e.target.files?.[0];
+  if (!f) { attachedFile = null; $('fileInfo').textContent = "कोई फ़ोटो नहीं चुनी गई।"; return; }
+  const reader = new FileReader();
+  reader.onload = () => {
+    attachedFile = { name: f.name, type: f.type, dataUrl: reader.result };
+    $('fileInfo').textContent = "चुनी गई फ़ोटो: " + f.name;
+  };
+  reader.readAsDataURL(f);
 };
-$('run').onclick=async()=>{
-  const prompt=$('prompt').value.trim();
-  if(!prompt)return $('out').textContent="पहले कुछ लिखें।";
-  if(!token)return $('out').textContent="पहले लॉगिन करें।";
-  $('run').disabled=true;$('out').textContent="जवाब तैयार हो रहा है...";
-  try{$('out').textContent=(await api('/ai',{mode,prompt})).reply}
-  catch(e){$('out').textContent=e.message}
-  $('run').disabled=false;
+
+async function api(path, body) {
+  const r = await fetch(WORKER + path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      ...(body && { "Content-Type": "application/json" }),
+      ...(token && { Authorization: "Bearer " + token })
+    },
+    body: body && JSON.stringify(body)
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Server error (" + r.status + ")");
+  return d;
+}
+
+async function askWorker(user, currentMode, message, file) {
+  const firebaseToken = await user.getIdToken();
+  const payload = { uid: user.uid, mode: currentMode, message, file };
+
+  for (const path of ["/chat", "/ai"]) {
+    const res = await fetch(WORKER + path, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + firebaseToken,
+        ...(token && { "X-Session-Token": token })
+      },
+      body: JSON.stringify(payload)
+    });
+    if (res.status === 404 && path === "/chat") continue;
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.reply) return data.reply;
+    if (!res.ok && path === "/chat") continue;
+    return data.error || `[${currentMode}] सर्वर से जवाब नहीं मिला (${res.status})।`;
+  }
+  return `[${currentMode}] सर्वर से जवाब नहीं मिला।`;
+}
+
+async function sync() {
+  try {
+    const s = await api('/status');
+    $('buy').hidden = s.pro;
+    say(auth.currentUser.email + (s.pro ? " • PRO " + new Date(s.expiresAt).toLocaleDateString('hi-IN') + " तक" : " • FREE"));
+  } catch (e) {
+    say("त्रुटि: " + e.message);
+  }
+}
+
+onAuthStateChanged(auth, async u => {
+  token = ""; userId = "";
+  $('login').hidden = !!u;
+  $('sync').hidden = $('logout').hidden = !u;
+  $('buy').hidden = true;
+  if (!u) return say("Google से लॉगिन करें।");
+  try {
+    const d = await api('/login', { idToken: await u.getIdToken(), appId: APP_ID });
+    token = d.token; userId = d.userId;
+    await sync();
+  } catch (e) {
+    say("लॉगिन त्रुटि: " + e.message);
+  }
+});
+
+$('login').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(e => say("लॉगिन त्रुटि: " + e.code));
+$('logout').onclick = () => signOut(auth);
+$('sync').onclick = sync;
+
+$('buy').onclick = () => {
+  if (!token) return say("पहले लॉगिन पूरा होने दें।");
+  if (!window.Razorpay) return say("Razorpay लोड नहीं हुआ, इंटरनेट जाँचें।");
+  new Razorpay({
+    key: RAZORPAY_KEY, amount: 9900, currency: "INR",
+    name: "Mera Shathi PRO", description: "30 दिन",
+    prefill: { email: auth.currentUser.email },
+    notes: { app_id: APP_ID, user_id: userId },
+    handler: () => { say("पेमेंट मिला, PRO चालू हो रहा है..."); setTimeout(sync, 4000); }
+  }).open();
 };
-$('copy').onclick=()=>navigator.clipboard?.writeText($('out').textContent);
+
+$('run').onclick = async () => {
+  const prompt = $('prompt').value.trim();
+  if (!prompt && !attachedFile) return $('out').textContent = "पहले कुछ लिखें या फ़ोटो चुनें।";
+  if (!auth.currentUser) return $('out').textContent = "पहले लॉगिन करें।";
+  $('run').disabled = true;
+  $('out').textContent = "जवाब तैयार हो रहा है...";
+  try {
+    $('out').textContent = await askWorker(auth.currentUser, mode, prompt, attachedFile);
+  } catch (e) {
+    $('out').textContent = e.message;
+  }
+  $('run').disabled = false;
+};
+
+$('copy').onclick = () => navigator.clipboard?.writeText($('out').textContent);
 </script></body></html>
